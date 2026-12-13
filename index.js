@@ -54,7 +54,8 @@ export async function apply(ctx) {
   };
   ctx.on('domain/changed', change => { if (change.domain === 'workspace') reconcile(); });
   ctx.on('agent/disposed', ({ agent }) => { budgets.delete(String(agent.id)); });
-  ctx.effect(() => ctx.connection.fetch.register({ path: API_PATH, methods: ['POST'], requestBody: 'streaming', fetch: createFetchHandler(store, ctx.connection) }), 'dsh-library.http');
+  const authentication = ctx.get('connection.authentication');
+  ctx.effect(() => ctx.connection.fetch.register({ path: API_PATH, methods: ['POST', 'GET'], requestBody: 'streaming', fetch: createFetchHandler(store, ctx.connection, authentication) }), 'dsh-library.http');
   ctx.effect(() => ctx.systemPrompt.section({ name: 'dsh-library.rules', order: 920, text: RULES }), 'dsh-library.rules');
   // Recompute from current authority on every request; never retain a file body or attachment reference here.
   ctx.effect(() => ctx.systemPrompt.context({ name: 'dsh-library.evidence', order: 950, required: true, text: ({ scope }) => {

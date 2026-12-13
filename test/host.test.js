@@ -98,7 +98,7 @@ const openArgs = ({ library, file }) => ({ libraryId: library.id, fileId: file.i
 test('registers public attachment dependency, streaming route and only on-demand file tools', () => fixture(async ({ routes, tools, sections, contexts }) => {
   assert.deepEqual(inject, ['storageDomain', 'workspaceRegistry', 'connection', 'tools', 'systemPrompt', 'sessions', 'attachments']);
   assert.equal(routes[0].path, '/api/dsh-library');
-  assert.deepEqual(routes[0].methods, ['POST']); assert.equal(routes[0].requestBody, 'streaming');
+  assert.deepEqual(routes[0].methods, ['POST', 'GET']); assert.equal(routes[0].requestBody, 'streaming');
   assert.deepEqual([...tools.keys()].sort(), ['library_files', 'library_manage', 'library_open', 'library_status']);
   assert.equal(tools.get('library_open').isConcurrencySafe(), false);
   assert.deepEqual(tools.get('library_manage').parameters.properties.action.enum, ['rename', 'exclude', 'include']);

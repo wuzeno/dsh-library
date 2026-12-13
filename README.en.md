@@ -12,13 +12,15 @@ Files stay in a local directory you choose, organized by workspace. Manage all y
 
 > The screenshots use a custom theme. The background and desktop decorations come from the theme; this plugin provides the library features. The management interface is currently in Chinese.
 
-## v1.0.1 update · General mode by default
+## v1.0.2 update · Desktop compatibility
+
+Fixes scope and library list reads on DSH Desktop 0.3.0-rc.1. Writes are never retried automatically.
 
 **New conversations no longer enable library mode by default.** Chat normally, then open the library scope control and enable library mode when you want to reference project files.
 
 Existing conversations keep their saved mode choices. Libraries, imported files, and storage locations stay unchanged; no re-import is needed. After updating, fully quit DSH (including its system-tray background process) and restart it so the new client and backend take effect together.
 
-[Release notes and downloads](https://github.com/wuzeno/dsh-library/releases/tag/v1.0.1)
+[Release notes and downloads](https://github.com/wuzeno/dsh-library/releases/tag/v1.0.2)
 
 ## Features
 
@@ -44,9 +46,9 @@ Include or exclude individual files from AI reference, download originals, or mo
 
 ## Installation
 
-The current stable release is **1.0.1**, targeting the DeepSeek Harness `0.2.1-rc.3` interface. The declared compatibility range is `>=0.2.1-rc.3 <0.3.0`, with Node.js ≥22.13.0 required. See the [validation notes](docs/validation.md) for host-version testing details.
+The current stable release is **1.0.2**, targeting the DeepSeek Harness `0.2.1-rc.3` interface. The declared compatibility range is `>=0.2.1-rc.3 <0.3.0`, with Node.js ≥22.13.0 required. See the [validation notes](docs/validation.md) for host-version testing details.
 
-1. Download the **`dsh-library-1.0.1.tgz`** plugin package from [Releases](https://github.com/wuzeno/dsh-library/releases/latest).
+1. Download the **`dsh-library-1.0.2.tgz`** plugin package from [Releases](https://github.com/wuzeno/dsh-library/releases/latest).
 2. Open the DSH plugin manager, install the local package, and enable it. If your host offers a local-directory linking option instead, extract the package and select the `package` folder containing `package.json`.
 3. Fully quit DSH, including its background process in the system tray. Start it again and refresh the page. Look for **资料库** (Library) in the sidebar.
 

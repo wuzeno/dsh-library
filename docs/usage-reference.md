@@ -4,7 +4,7 @@
 
 为 **DeepSeek Harness** 的每个工作区自动建立一个独立原文件库，统一存放在你选定的本机目录；在「资料库」菜单里集中管理，任意格式文件都能放进去；对话时可选择是否参考资料库里的文件。原件只复制、不改动来源文件夹，**不预提取、不全文索引、不 OCR，不在后台理解图片、音频或视频。**
 
-> **1.0.1 正式版**。目标接口版本为 DSH `0.2.1-rc.3`。管理 UI 为中文；本项目非官方，不隶属于 DeepSeek。已知限制与验证记录见 [验证记录](validation.md)，后续版本继续优化。
+> **1.0.2 正式版**。目标接口版本为 DSH `0.2.1-rc.3`。管理 UI 为中文；本项目非官方，不隶属于 DeepSeek。已知限制与验证记录见 [验证记录](validation.md)，后续版本继续优化。
 
 [下载最新版本](https://github.com/wuzeno/dsh-library/releases/latest) · [安装与首次使用](../README.md#安装) · [问题反馈](https://github.com/wuzeno/dsh-library/issues) · [安全边界](../SECURITY.md)
 
@@ -14,7 +14,7 @@
 
 ## 安装
 
-1. 从 [Releases](https://github.com/wuzeno/dsh-library/releases/latest) 下载 `dsh-library-1.0.1.tgz`。这是插件安装包；`source.zip` 和 GitHub 自动生成的源码归档不是安装包。
+1. 从 [Releases](https://github.com/wuzeno/dsh-library/releases/latest) 下载 `dsh-library-1.0.2.tgz`。这是插件安装包；`source.zip` 和 GitHub 自动生成的源码归档不是安装包。
 2. 在 DeepSeek Harness 的「插件」管理器中使用本地安装包入口安装并启用。如当前宿主只提供链接本地目录，请先解压 `.tgz`，再选择其中含 `package.json` 的 `package` 目录；以宿主实际支持的入口为准，不要覆盖宿主源码或修改 profile。
 3. 完整退出 DSH（包括托盘后台进程），重新启动并刷新页面，确认侧栏出现「资料库」。升级前请联合备份资料目录和 DSH profile；不要为更新删除资料目录或重新导入。
 
@@ -67,7 +67,7 @@
 
 ## 格式与边界
 
-| 项目 | 1.0.1 版本范围 |
+| 项目 | 1.0.2 版本范围 |
 | --- | --- |
 | 导入 | 任意格式原件与元数据；不预提取、不全文索引、不 OCR、不后台理解媒体 |
 | 按需使用 | 原生 file block；PNG/JPEG/WebP/GIF 仅 open 时魔数识别并尝试原生 image block，图片准入失败明确降级 generic 文件 |
@@ -86,7 +86,7 @@
 
 **更新后请完整退出 DSH（包括托盘后台进程）再重新启动并刷新页面。** 只刷新网页，或只停用/启用插件，不保证运行中的后端已换新；是否热重载取决于宿主 HMR。不要为更新删除资料目录、重新导入或手改 profile。
 
-1.0.1 的已认证 snapshot 会给出实际运行路由的 `backendVersion` 和 `capabilities.trashAll`、`capabilities.deleteLibrary`。前端仅在明确宣告支持时开放对应入口；旧版/未声明能力会禁用入口并提示完整重启，单文件操作不受此能力标记限制。即使已经声明能力，提交遇到旧路由的“未知资料库操作。”也会明确提示版本不一致并刷新能力，不自动重发写请求，不静默降级为逐文件操作。
+1.0.2 的已认证 snapshot 会给出实际运行路由的 `backendVersion` 和 `capabilities.trashAll`、`capabilities.deleteLibrary`。前端仅在明确宣告支持时开放对应入口；旧版/未声明能力会禁用入口并提示完整重启，单文件操作不受此能力标记限制。即使已经声明能力，提交遇到旧路由的“未知资料库操作。”也会明确提示版本不一致并刷新能力，不自动重发写请求，不静默降级为逐文件操作。
 
 在资料库详情的“文件”页点击“全部移入回收区”，输入完整资料库名称并确认。此操作覆盖该库全部未回收文件，**包括已排除文件，不受名称搜索或状态筛选影响**；已在回收区的文件及删除待完成项保持原样。忙碌、停用库或没有未回收文件时按钮不可用。
 

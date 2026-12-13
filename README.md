@@ -12,13 +12,15 @@
 
 > 截图使用了自定义主题，背景与桌面装饰来自主题。本插件提供资料库功能。
 
-## v1.0.1 更新 · 新对话默认通用模式
+## v1.0.2 更新 · 修复桌面端资料范围读取
+
+修复 DSH 0.3.0-rc.1 桌面端无法读取会话范围或资料库列表的问题。写入失败时不会自动重试。
 
 **新建对话不再默认开启资料库模式。** 平时直接聊天，需要参考项目文件时，再点击对话框里的资料范围入口，手动开启资料库模式。
 
 已有对话保存的模式选择保持不变，资料库、已导入文件和存储位置均不受影响，无需重新导入。更新后请完整退出 DSH（包括托盘后台进程）再启动，确保新版前后端一起生效。
 
-[查看本次更新与下载安装包](https://github.com/wuzeno/dsh-library/releases/tag/v1.0.1)
+[查看本次更新与下载安装包](https://github.com/wuzeno/dsh-library/releases/tag/v1.0.2)
 
 ## 功能
 
@@ -44,9 +46,9 @@
 
 ## 安装
 
-当前正式版为 **1.0.1**，适配 DeepSeek Harness `0.2.1-rc.3` 接口，声明兼容范围为 `>=0.2.1-rc.3 <0.3.0`，需要 Node.js ≥22.13.0。各宿主版本的验证情况见[验证记录](docs/validation.md)。
+当前正式版为 **1.0.2**，适配 DeepSeek Harness `0.2.1-rc.3` 接口，声明兼容范围为 `>=0.2.1-rc.3 <0.3.0`，需要 Node.js ≥22.13.0。各宿主版本的验证情况见[验证记录](docs/validation.md)。
 
-1. 从 [Releases](https://github.com/wuzeno/dsh-library/releases/latest) 下载 **`dsh-library-1.0.1.tgz`** 插件安装包。
+1. 从 [Releases](https://github.com/wuzeno/dsh-library/releases/latest) 下载 **`dsh-library-1.0.2.tgz`** 插件安装包。
 2. 打开 DSH 的「插件」管理器，通过本地安装包入口安装并启用。如果宿主提供的是链接本地目录入口，先解压安装包，再选择其中包含 `package.json` 的 `package` 目录。
 3. 完整退出 DSH，包括托盘里的后台进程，再启动并刷新页面。侧栏出现「资料库」就可以开始使用了。
 

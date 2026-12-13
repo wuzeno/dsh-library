@@ -70,12 +70,13 @@ function harness(seed = {}, replies = {}, services = {}) {
       plugin = definition.factory(name => { assert.equal(name, 'react'); return React; });
     } } },
     AbortController, URL: BrowserURL, console,
-    document: { baseURI: 'https://dsh.example.test/', activeElement: null,
+    document: { baseURI: services.baseURI || 'https://dsh.example.test/', activeElement: null,
       body: { appendChild(anchor) { anchor.appended = true; } },
       createElement(tag) { assert.equal(tag, 'a'); return { click() { assert(this.appended); downloads.push({ href: this.href, download: this.download }); if (services.clickError) throw services.clickError; }, remove() { downloads.push({ removed: true }); } }; },
     },
     File: MockFile, ArrayBuffer, Uint8Array,
     async fetch(url, options) {
+      if (services.transport) return services.transport(url, options);
       const headers = Object.fromEntries(Object.entries(options.headers).map(([key, value]) => [key.toLowerCase(), value]));
       let body;
       if (headers['content-type'] === 'application/octet-stream') {
@@ -770,6 +771,26 @@ for (const mode of ['library', 'general']) {
     assert.equal(app.calls[1].action, 'sessionScope');
   });
 }
+
+test('Desktop opens scope via authenticated bodyless reads and never replays a failed write', async () => {
+  const calls = [];
+  const app = harness({}, {}, { baseURI: 'dsh-app://app/', transport(url, options) {
+    calls.push({ url, options });
+    if (options.method === 'POST') throw new TypeError('Failed to fetch');
+    return { ok: true, status: 200, json: async () => ({ ok: true, value: options.headers['X-DSH-Library-Action'] === 'snapshot' ? fixture() : { ...scopeFixture, libraryIds: ['l1'] } }) };
+  } });
+  const render = () => app.render('conversation.input.left', { sessionId: 's:1' });
+  await nodes(render()).find(node => node.type === 'button' && node.props['aria-haspopup'] === 'dialog').props.onClick();
+  assert.equal(calls.length, 2);
+  for (const { url, options } of calls) {
+    assert.equal(url, 'api/dsh-library'); assert.equal(options.method, 'GET'); assert.equal(options.body, undefined);
+    assert.equal(options.headers['X-DSH-Library'], '1'); assert.equal(options.cache, 'no-store');
+  }
+  assert.equal(calls[0].options.headers['X-DSH-Library-Session'], 's%3A1');
+  await dialogForm(render()).props.onSubmit(event);
+  assert.equal(calls.length, 3); assert.equal(calls[2].options.method, 'POST');
+  assert.match(text(render()), /Desktop POST TypeError/);
+});
 
 test('HTTP 503 produces actionable feedback and stops remaining batch imports', async () => {
   const app = harness({}, { import: { httpStatus: 503 } });

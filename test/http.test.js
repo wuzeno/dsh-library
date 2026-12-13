@@ -219,7 +219,66 @@ test('API/tool peers cannot use browser-only management or grant authority', asy
   assert.equal(calls, 0);
 });
 
-test('GET is denied and POST requires custom header plus JSON content type', async () => {
+test('new Host admits distinct Desktop and Web logins, not API owners or forged login cookies', async () => {
+  const desktop = `dsh-desktop-session=${'D'.repeat(43)}`;
+  const name = `dsh-auth-${'H'.repeat(43)}`;
+  const web = `${name}=v1.body.${'S'.repeat(43)}`;
+  const api = `${name}=v2.body.${'A'.repeat(43)}`;
+  const forged = `dsh-desktop-session=${'F'.repeat(43)}`;
+  const handler = createFetchHandler({ scope: id => ({ id }) }, {
+    browserPeer: { id: 'internal' },
+    admit({ headers: received }) {
+      assert.equal(received.get('host'), 'dsh.example.test');
+      const cookies = (received.get('cookie') || '').split('; ');
+      const id = cookies.includes(desktop) ? 'desktop' : cookies.includes(web) ? 'web' : cookies.includes(api) ? 'api' : null;
+      return id ? { peer: { id, principal: { kind: 'owner' } } } : { rejection: 401 };
+    },
+  });
+  for (const [cookie, status] of [[desktop, 200], [web, 200], [api, 403], [`${api}; ${forged}`, 403], [forged, 401]]) {
+    const { response, json } = await result(handler, request('{"action":"sessionScope","sessionId":"test-session"}', { headers: { ...headers, host: 'dsh.example.test', cookie } }));
+    assert.equal(response.status, status);
+    if (status === 200) assert.deepEqual(json.value, { id: 'test-session' });
+  }
+});
+
+test('Desktop uses the Host credential provider on the authenticated shared route, including writes', async () => {
+  const cookie = `dsh-desktop-session=${'d'.repeat(43)}`;
+  const connection = { admit() { throw new Error('must not repeat connection admission'); } };
+  let answer = { peer: { principal: { kind: 'owner' }, signal: { aborted: false } } };
+  const authentication = { authenticate(input) { assert.equal(input.headers.cookie, cookie); return answer; } };
+  let writes = 0;
+  const handler = createFetchHandler({ scope: id => ({ id }), setScope() { writes++; return true; } }, connection, authentication);
+  const read = () => handler(new Request(URL, { headers: { ...headers, cookie, 'X-DSH-Library-Action': 'sessionScope', 'X-DSH-Library-Session': 's1' } }));
+  const save = () => handler(request('{"action":"setSessionScope"}', { headers: { ...headers, cookie } }));
+  assert.deepEqual((await (await read()).json()).value, { id: 's1' });
+  assert.equal((await save()).status, 200);
+  for (const [bad, status] of [[{ rejection: 401 }, 401], [{ peer: { principal: { kind: 'guest' } } }, 403], [{ peer: { principal: { kind: 'owner' }, signal: { aborted: true } } }, 403]]) {
+    answer = bad;
+    assert.equal((await read()).status, status); assert.equal((await save()).status, status);
+  }
+  assert.equal(writes, 1);
+});
+
+test('scope failures identify the failing stage without leaking exception details', async () => {
+  const { handler } = setup(undefined, { scope() { throw new TypeError('private workspace name'); } });
+  const { response, json } = await result(handler, request('{"action":"sessionScope","sessionId":"s1"}'));
+  assert.equal(response.status, 500);
+  assert.match(json.error.message, /LIB-SCOPE-TYPE/);
+  assert.doesNotMatch(json.error.message, /private|目录权限|原件损坏/);
+});
+
+test('Desktop GET allows only marked scope and snapshot reads after user admission', async () => {
+  const read = (action, id = 's%3A1') => new Request(URL, { headers: { 'X-DSH-Library': '1', 'X-DSH-Library-Action': action, 'X-DSH-Library-Session': id } });
+  const { handler } = setup(undefined, { scope: id => ({ id }), snapshot: async () => ({ safe: true }) });
+  assert.deepEqual((await result(handler, read('sessionScope'))).json.value, { id: 's:1' });
+  assert.equal((await result(handler, read('snapshot'))).json.value.safe, true);
+  for (const action of ['setSessionScope','download','import','configure','purgeFile']) assert.equal((await handler(read(action))).status, 405);
+  for (const id of ['', '%', 'x'.repeat(201)]) assert.equal((await handler(read('sessionScope', id))).status, 400);
+  assert.equal((await setup({ rejection: 401 }).handler(read('snapshot'))).status, 401);
+  assert.equal((await setup({ peer: { id: 'api' } }).handler(read('sessionScope'))).status, 403);
+});
+
+test('unmarked GET is denied and POST requires custom header plus JSON content type', async () => {
   const { handler } = setup();
   const get = await result(handler, new Request(URL));
   assert.equal(get.response.status, 405); assert.equal(get.json.error.code, 'METHOD_NOT_ALLOWED');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 — Desktop compatibility
+
+- 修复 DSH 0.3.0-rc.1 桌面端读取会话范围与资料库列表失败的问题。写入不会自动重试。
+- Verify user logins independently of API credentials. Use read-only Desktop requests for scope and library snapshots; report failure stages without exposing file paths.
+
 ## 1.0.1 — General mode by default
 
 - 新建对话默认使用通用模式。需要参考资料时，点击对话框里的资料范围入口，手动开启资料库模式。

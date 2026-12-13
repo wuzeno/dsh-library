@@ -26,10 +26,12 @@ window.__ModuleLoader__.load({
     const backendVersionLabel = snapshot => typeof snapshot?.backendVersion === 'string' && snapshot.backendVersion ? snapshot.backendVersion : '旧版/未声明';
     async function fetchLibrary(url, options) {
       let response;
-      try { response = await fetch(url, options); }
+      try { response = await globalThis.fetch(url.protocol === 'dsh-app:' ? 'api/dsh-library' : url, options); }
       catch (cause) {
         if (cause.name === 'AbortError') throw cause;
-        const error = new Error('无法连接资料库后端。请先确认 DSH 仍在运行；如曾异常退出，请重启后刷新确认已导入文件，避免重复提交。'); error.code = 'HOST_UNAVAILABLE'; throw error;
+        const kind = ['TypeError', 'NetworkError', 'SecurityError', 'ReferenceError'].includes(cause?.name) ? cause.name : 'Error';
+        const code = `${url.protocol === 'dsh-app:' ? 'Desktop' : 'Web'} ${options.method} ${kind}`;
+        const error = new Error(`无法连接资料库后端（${code}）。${options.method === 'GET' ? '读取失败，未更改资料范围。' : '请核对操作结果，避免重复提交。'}`, { cause }); error.code = 'HOST_UNAVAILABLE'; throw error;
       }
       if ([502, 503, 504].includes(response.status)) {
         const error = new Error(`资料库后端暂时不可用（HTTP ${response.status}），可能正在启动、重启或连接已中断。请稍后刷新；不要删除资料目录。`); error.code = 'HOST_UNAVAILABLE'; throw error;
@@ -37,7 +39,17 @@ window.__ModuleLoader__.load({
       return response;
     }
     async function request(action, payload = {}, signal) {
-      const response = await fetchLibrary(new URL('api/dsh-library', document.baseURI), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-DSH-Library': '1' }, body: JSON.stringify({ action, ...payload }), signal });
+      const url = new URL('api/dsh-library', document.baseURI);
+      const desktopRead = url.protocol === 'dsh-app:' && (action === 'sessionScope' || action === 'snapshot');
+      const post = () => fetchLibrary(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-DSH-Library': '1' }, body: JSON.stringify({ action, ...payload }), signal });
+      let response;
+      if (desktopRead) {
+        const headers = { 'X-DSH-Library': '1', 'X-DSH-Library-Action': action };
+        if (action === 'sessionScope') headers['X-DSH-Library-Session'] = encodeURIComponent(payload.sessionId);
+        response = await fetchLibrary(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers, signal });
+        // Only for a previously loaded POST-only backend. Never retry a write or an auth failure.
+        if (response.status === 404 || response.status === 405) response = await post();
+      } else response = await post();
       let body; try { body = await response.json(); } catch (_) { throw new Error(`服务返回无法识别的响应（HTTP ${response.status}）。`); }
       if (!response.ok || !body || body.ok !== true) { const error = new Error(body && body.error && body.error.message || `请求失败（HTTP ${response.status}）。`); error.code = body && body.error && body.error.code; throw error; }
       return body.value;
